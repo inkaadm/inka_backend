@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  # Base de datos PostgreSQL
+  postgres:
+    image: postgres:15
+    container_name: catalogos_postgres
+    environment:
+      POSTGRES_DB: catalogos_db
+      POSTGRES_USER: catalogos_user
+      POSTGRES_PASSWORD: catalogos_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - catalogos_network
+
+  # Aplicación FastAPI
+  fastapi:
+    build: .
+    container_name: catalogos_fastapi
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://catalogos_user:catalogos_password@postgres:5432/catalogos_db
+    depends_on:
+      - postgres
+    volumes:
+      - ./app:/app
+    networks:
+      - catalogos_network
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  postgres_data:
+
+networks:
+  catalogos_network:
+    driver: bridge

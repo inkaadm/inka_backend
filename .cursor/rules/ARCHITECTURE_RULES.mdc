@@ -1,0 +1,206 @@
+# Reglas de Arquitectura - Backoffice Inka Backend (FastAPI)
+
+## Estructura de Carpetas
+
+### `/app` - Código Principal de la Aplicación
+
+#### `/app/routers`
+
+- **Propósito**: Contiene todos los endpoints de la API REST
+- **Reglas**:
+  - Un archivo por entidad/dominio (ej: `products.py`, `users.py`, `orders.py`)
+  - Cada router debe manejar un solo recurso o grupo de recursos relacionados
+  - Usar nombres descriptivos y en plural para los archivos
+  - Incluir validación de entrada y manejo de errores
+  - Documentar cada endpoint con docstrings
+  - Usar APIRouter de FastAPI para organizar endpoints
+  - Implementar operaciones CRUD estándar (GET, POST, PUT, DELETE)
+  - Usar códigos de estado HTTP apropiados
+  - Implementar paginación para endpoints que retornan listas
+  - Usar query parameters para filtros y ordenamiento
+
+#### `/app/models`
+
+- **Propósito**: Modelos de base de datos y lógica de negocio
+- **Reglas**:
+  - `base.py`: Modelo base con campos comunes (id, created_at, updated_at)
+  - Un archivo por entidad (ej: `product.py`, `user.py`)
+  - Usar SQLAlchemy 2.0+ para ORM con async support
+  - Incluir relaciones entre modelos cuando sea necesario
+  - Implementar métodos de clase para consultas comunes
+  - Usar tipos de datos apropiados y constraints
+  - Usar declarative_base() para definir modelos
+  - Implementar **repr** para debugging
+  - Usar Column con tipos específicos (String, Integer, DateTime, etc.)
+  - Configurar índices para campos de búsqueda frecuente
+
+#### `/app/schemas`
+
+- **Propósito**: Esquemas Pydantic para validación y serialización
+- **Reglas**:
+  - Un archivo por entidad (ej: `product.py`, `user.py`)
+  - Separar esquemas de entrada (Create, Update) y salida (Response)
+  - Usar nombres descriptivos: `ProductCreate`, `ProductUpdate`, `ProductResponse`
+  - Incluir validaciones con Pydantic validators
+  - Documentar campos con descripciones
+  - Usar Pydantic v2 con BaseModel
+  - Implementar ConfigDict para configuración de esquemas
+  - Usar Field() para validaciones adicionales (min_length, max_length, regex)
+  - Implementar esquemas anidados para relaciones complejas
+  - Usar Optional[] para campos opcionales
+  - Implementar alias para campos con nombres diferentes en DB
+
+#### `/app/utils`
+
+- **Propósito**: Utilidades y configuraciones compartidas
+- **Reglas**:
+  - `database.py`: Configuración de base de datos y sesiones async
+  - `deps.py`: Dependencias inyectables (autenticación, autorización)
+  - Mantener utilidades genéricas y reutilizables
+  - Documentar funciones y clases
+  - Usar tipos estáticos cuando sea posible
+  - Implementar configuración con Pydantic Settings
+  - Usar async/await para operaciones de base de datos
+  - Implementar connection pooling para base de datos
+  - Configurar logging con structlog o similar
+  - Implementar middleware para CORS, rate limiting
+  - Usar environment variables para configuraciones
+
+### `/tests` - Pruebas Automatizadas
+
+#### Reglas Generales:
+
+- **Propósito**: Todas las pruebas unitarias, de integración y end-to-end
+- **Reglas**:
+  - Un archivo de prueba por módulo/entidad
+  - Usar nombres descriptivos: `test_products.py`, `test_users.py`
+  - Incluir pruebas para casos positivos y negativos
+  - Usar fixtures para datos de prueba
+  - Mantener pruebas independientes y aisladas
+  - Usar mocks para dependencias externas
+  - Usar pytest para testing framework
+  - Implementar TestClient de FastAPI para pruebas de endpoints
+  - Usar pytest-asyncio para pruebas async
+  - Implementar fixtures para base de datos de prueba
+  - Usar factory_boy o similar para generar datos de prueba
+  - Implementar coverage mínimo del 80%
+
+## Convenciones de Nomenclatura
+
+### Carpetas:
+
+- Usar nombres en minúsculas con guiones bajos
+- Ser descriptivos y específicos
+- Mantener consistencia en toda la aplicación
+
+### Archivos:
+
+- Usar nombres en minúsculas con guiones bajos
+- Ser específicos al dominio que representan
+- Usar plural para routers y singular para modelos/schemas
+
+## Principios de Arquitectura
+
+### 1. Separación de Responsabilidades
+
+- Cada carpeta tiene una responsabilidad específica
+- Evitar mezclar lógica de diferentes capas
+- Mantener la lógica de negocio en los modelos
+
+### 2. Inversión de Dependencias
+
+- Los routers dependen de schemas, no de modelos directamente
+- Usar inyección de dependencias para servicios
+- Mantener acoplamiento bajo entre módulos
+
+### 3. Escalabilidad
+
+- Estructura preparada para crecimiento
+- Fácil agregar nuevas entidades siguiendo el patrón establecido
+- Configuración centralizada en utils
+
+### 4. Mantenibilidad
+
+- Código autodocumentado con nombres descriptivos
+- Estructura consistente y predecible
+- Fácil navegación y comprensión
+
+## Flujo de Datos (FastAPI)
+
+```
+HTTP Request → FastAPI Router → Pydantic Schema (validación) → SQLAlchemy Model → Database
+HTTP Response ← Pydantic Schema (serialización) ← SQLAlchemy Model ← Database
+```
+
+### Endpoints RESTful:
+
+- `GET /api/v1/{resource}` - Listar recursos (con paginación)
+- `GET /api/v1/{resource}/{id}` - Obtener recurso específico
+- `POST /api/v1/{resource}` - Crear nuevo recurso
+- `PUT /api/v1/{resource}/{id}` - Actualizar recurso completo
+- `PATCH /api/v1/{resource}/{id}` - Actualizar recurso parcialmente
+- `DELETE /api/v1/{resource}/{id}` - Eliminar recurso
+
+## Consideraciones de Seguridad
+
+- Validar todas las entradas en los schemas Pydantic
+- Implementar autenticación JWT en deps.py
+- Usar variables de entorno para configuraciones sensibles
+- Sanitizar datos antes de persistir en base de datos
+- Implementar rate limiting para prevenir abuso
+- Usar HTTPS en producción
+- Implementar CORS apropiadamente
+- Validar y sanitizar headers HTTP
+- Implementar logging de seguridad
+- Usar secrets management para credenciales
+
+## Documentación
+
+- Mantener README.md actualizado
+- Documentar endpoints con docstrings
+- Incluir ejemplos de uso en la documentación
+- Comentar decisiones de arquitectura importantes
+- Usar OpenAPI/Swagger automático de FastAPI
+- Documentar códigos de error y respuestas
+- Incluir ejemplos de requests/responses
+- Mantener documentación de API actualizada
+- Usar tags para organizar endpoints
+- Implementar descripciones detalladas para cada endpoint
+
+## FastAPI Específico
+
+### Configuración de la Aplicación:
+
+- Usar FastAPI() con título, descripción y versión
+- Configurar CORS middleware apropiadamente
+- Implementar exception handlers personalizados
+- Usar lifespan events para startup/shutdown
+- Configurar logging middleware
+
+### Dependencias:
+
+- Usar Depends() para inyección de dependencias
+- Implementar dependencias para autenticación
+- Usar BackgroundTasks para operaciones asíncronas
+- Implementar dependencias para validación de permisos
+
+### Respuestas HTTP:
+
+- Usar Response models con Pydantic
+- Implementar códigos de estado apropiados
+- Usar HTTPException para errores
+- Implementar respuestas personalizadas
+
+### Performance:
+
+- Usar async/await para operaciones I/O
+- Implementar caching con Redis cuando sea necesario
+- Usar connection pooling para base de datos
+- Implementar background tasks para operaciones pesadas
+
+### Middleware:
+
+- Implementar middleware de logging
+- Configurar middleware de CORS
+- Usar middleware de rate limiting
+- Implementar middleware de autenticación
